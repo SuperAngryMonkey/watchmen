@@ -1,5 +1,38 @@
 # Changelog
 
+## v0.3.0-lxc — 2026-04-30 — LXC deployment variant
+
+Added unprivileged Proxmox LXC deployment as a parallel target to the
+Raspberry Pi installation. Same code, same MQTT contract, same dashboard;
+different deployment surface.
+
+### What's new
+
+- `install-lxc.sh` — container-side install, parallel to `install.sh` for Pi
+- `deploy-lxc.sh` — laptop-side deploy that uses `pct push` / `pct exec`
+  rather than direct SSH to the container
+- `HOST-SIDE-SETUP.md` — Proxmox-host configuration walkthrough:
+  udev rule for device ownership in mapped UID range, `lxc.cgroup2.devices.allow`
+  rules, `lxc.mount.entry` lines for hiddev nodes
+- `udev/` renamed to `udev-host-side/` to clarify the rule belongs on the
+  host, not inside the container
+
+### Why unprivileged LXC
+
+Defense in depth. A container compromise in privileged mode means root on
+the host; unprivileged means uid 100000 with no host privileges. The
+container-side install is identical regardless — only the host-side USB
+passthrough needs adjustment. One-time setup per Proxmox host, covers all
+current and future APC UPSs.
+
+### Branch strategy
+
+This is on the `lxc-deployment` branch, originally branched from `main` at v0.2.1 and rebuilt on top of `main` v0.2.5 on 2026-12-11 (it now differs from `main` only by the LXC target).
+The Pi `install.sh` / `deploy.sh` / `udev/` paths are preserved unchanged
+for users still deploying to Raspberry Pis. Decision (2026-12-11): kept as a separate, parallel deployment target. The
+LXC variant only makes sense where the container's Proxmox host sits next to
+the UPS (a data-centre rack); the Pi variant is the general-purpose one.
+
 ## v0.2.5 — 2026-07-21 — Stable UPS-to-lab pinning by serial
 
 Multi-UPS deployments were vulnerable to a subtle bug: `/dev/usb/hiddev0`
