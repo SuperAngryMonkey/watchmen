@@ -1,5 +1,61 @@
 # Changelog
 
+## v0.4.0-windows — 2026-05-17 — Windows 10/11 deployment target
+
+Adds Windows as a deployment target for watchmen agents. The Windows
+agent uses the same MQTT contract as Pi and LXC agents — dashboard
+renders identical panels regardless of which OS is reading the UPS.
+
+### What's new
+
+New `windows/` folder containing:
+
+- **`INSTALL-WINDOWS.md`** — complete walkthrough: apcupsd install,
+  Python setup, nssm setup, bridge deployment, troubleshooting
+- **`configure.ps1`** — interactive PowerShell script that runs
+  preflight checks (apcupsd running, Python installed, paho-mqtt
+  present, nssm on PATH), prompts for broker/UPS name/client
+  labels, writes config, and registers the Windows Service via nssm
+- **`run-bridge.ps1`** — service wrapper that loads env vars and
+  launches `apc-mqtt-bridge.py` (same Python bridge as Pi/LXC)
+- **`uninstall-service.ps1`** — clean removal, preserves apcupsd
+  and offers to keep config
+- **`apcupsd.conf.template`** — sample Windows apcupsd config for
+  USB-attached APCs
+- **`README.md`** — landing page with fast-path summary
+
+### Architecture
+
+```
+Windows PC:
+  APC UPS ──USB──► apcupsd (Windows Service) ──TCP 3551──► apc-mqtt-bridge.py ──MQTT──► Linux broker
+```
+
+Same bridge code as Pi and LXC deployments — no Windows-specific
+Python required. Windows is agent-only. Broker and dashboard stay on
+Linux.
+
+### Why Windows agent, not Windows hub
+
+Realistic scope: monitoring a workstation-UPS pair where the customer
+already has Windows. Doesn't try to be a full stack on Windows — that
+would require porting mosquitto config, WebSocket serving, and
+dashboard hosting. Not worth it when a $30 Pi Zero 2W does the hub
+job cleaner.
+
+### Trust chain
+
+apcupsd for Windows is the reference implementation (v3.14.14, same
+as our Linux deployments). Battle-tested across the entire APC USB
+model catalog. No proprietary APC software, no PowerChute, no
+Windows drivers beyond the standard USB-HID stack.
+
+### Branch strategy
+
+This is on the `windows-deployment` branch, branched from `main`.
+The Pi (`main`) and LXC (`lxc-deployment`) paths are preserved
+unchanged. Windows is a third parallel deployment target.
+
 ## v0.2.4 — 2026-05-17 — Surface NOBATT / REPLACEBATT / OVERLOAD
 
 The dashboard was silently dropping critical status modifiers. A UPS

@@ -173,6 +173,16 @@ Open the dashboard: **http://&lt;pi-ip&gt;:8080/**
 
 ---
 
+## Alternative deployment targets
+
+**Windows 10 / 11** — see [`windows/INSTALL-WINDOWS.md`](windows/INSTALL-WINDOWS.md) on the `windows-deployment` branch. Uses apcupsd for Windows + Python bridge as an nssm-managed Windows Service. Same MQTT contract, same dashboard renders the data.
+
+**Unprivileged Proxmox LXC** — see `HOST-SIDE-SETUP.md` on the `lxc-deployment` branch. USB-HID passthrough from host, container-side install via `install-lxc.sh`.
+
+The Pi target (this branch) is the reference deployment. LXC and Windows are peers that publish to the same broker.
+
+---
+
 ## Remote deployment
 
 If you've cloned the repo on your laptop and want to push to a Pi over SSH
