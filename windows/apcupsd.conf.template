@@ -1,0 +1,45 @@
+## apcupsd.conf v1.1 ##
+#
+# Sample apcupsd config for Windows, USB-attached APC UPS.
+#
+# The apcupsd Windows installer drops a stock config at
+#   C:\apcupsd\etc\apcupsd\apcupsd.conf
+# that assumes SERIAL cable. For USB (what most modern APCs use), edit
+# the installed config to match the values below, or copy this file
+# over it.
+#
+# Then: Restart-Service apcupsd
+#
+# Verify: & "C:\apcupsd\bin\apcaccess.exe" -h 127.0.0.1:3551
+
+## Identity
+UPSNAME     lab1
+
+## Cable + Type — USB
+UPSCABLE    usb
+UPSTYPE     usb
+DEVICE
+
+## Polling — same as Linux deployments
+POLLTIME    30
+
+## Windows-specific paths
+LOCKFILE    C:\apcupsd\var
+LOGFILE     C:\apcupsd\etc\apcupsd\apcupsd.events
+
+## NIS server (what our bridge talks to)
+NETSERVER   on
+NISIP       127.0.0.1
+NISPORT     3551
+
+## Battery shutdown thresholds
+BATTERYLEVEL 5
+MINUTES      3
+TIMEOUT      0
+
+## Statistics (safe defaults)
+STATTIME    0
+DATATIME    0
+
+## Nothing to email — bridge handles all notifications via MQTT
+STATFILE    C:\apcupsd\etc\apcupsd\apcupsd.status
