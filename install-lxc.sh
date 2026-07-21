@@ -55,6 +55,7 @@ echo "==> Installing helper scripts..."
 install -m 0755 "$HERE/scripts/find-apc-serials.sh" /usr/local/bin/find-apc-serials
 install -m 0755 "$HERE/scripts/characterize.sh"     /usr/local/bin/apc-characterize
 install -m 0755 "$HERE/scripts/set-client.sh"       /usr/local/bin/watchmen-set-client
+install -m 0755 "$HERE/scripts/pin-ups.sh"          /usr/local/bin/watchmen-pin-ups
 
 echo "==> Installing mosquitto WebSocket listener..."
 install -d /etc/mosquitto/conf.d
@@ -134,4 +135,10 @@ echo "        mosquitto_sub -h localhost -t 'ups/#' -v -C 5"
 echo
 echo "  5. Open dashboard:"
 echo "        http://<container-ip>:8080/"
+echo
+echo "  6. Multi-UPS deployments: pin UPSs to lab* by serial so hiddev"
+echo "     enumeration order doesn't scramble labels across restarts:"
+echo "        watchmen-pin-ups"
+echo "     (run once with everything working — saves a mapping. Re-run"
+echo "     anytime UPS-to-lab assignment gets swapped.)"
 echo "==============================================================="

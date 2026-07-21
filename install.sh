@@ -48,6 +48,7 @@ echo "==> Installing helper scripts..."
 install -m 0755 "$HERE/scripts/find-apc-serials.sh" /usr/local/bin/find-apc-serials
 install -m 0755 "$HERE/scripts/characterize.sh"     /usr/local/bin/apc-characterize
 install -m 0755 "$HERE/scripts/set-client.sh"       /usr/local/bin/watchmen-set-client
+install -m 0755 "$HERE/scripts/pin-ups.sh"          /usr/local/bin/watchmen-pin-ups
 
 echo "==> Installing mosquitto WebSocket listener..."
 install -d /etc/mosquitto/conf.d

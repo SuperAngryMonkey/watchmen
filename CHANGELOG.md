@@ -1,5 +1,61 @@
 # Changelog
 
+## v0.3.1-lxc — 2026-07-21 — Stable UPS-to-lab pinning by serial
+
+Multi-UPS LXC deployments were vulnerable to a subtle bug: `/dev/usb/hiddev0`
+and `/dev/usb/hiddev1` are assigned in USB enumeration order, which is NOT
+stable across replugs, reboots, or power cycles. A config that pinned lab1 to
+`/dev/usb/hiddev0` would silently start reading a different UPS after any USB
+re-enumeration event, scrambling the lab-to-serial mapping.
+
+Caught in the field: a two-UPS deployment where lab1 and lab2 swapped physical
+UPSs after a container restart. Values kept flowing so nothing crashed, but the
+UPS identity behind each lab label changed — dashboards showed correct data
+against the wrong lab number.
+
+### What's new
+
+- `scripts/pin-ups.sh` installed as `watchmen-pin-ups` — helper that reads
+  the live (serial → hiddev) mapping via apcaccess and writes a persistent
+  map at `/var/lib/watchmen/ups-pinning.map`. On subsequent runs, it detects
+  when a serial has landed on a different hiddev than it "should" and updates
+  DEVICE lines in `/etc/apcupsd/apcupsd-labN.conf` to re-pin correctly.
+- `install-lxc.sh` and `install.sh` now install the helper as
+  `/usr/local/bin/watchmen-pin-ups`
+- Install epilog mentions the helper for multi-UPS deployments
+
+### Usage
+
+Run once after a working multi-UPS deployment, then re-run whenever the
+mapping seems off:
+
+```bash
+sudo watchmen-pin-ups              # detect and pin
+sudo watchmen-pin-ups --show       # show saved mapping
+sudo watchmen-pin-ups --reset      # forget mapping (next run redetects)
+```
+
+The first run saves whatever the current mapping is as the baseline. Later
+runs reconcile against that baseline and rewrite DEVICE lines only when a
+UPS has physically shifted.
+
+### Backward compatibility
+
+Single-UPS deployments don't need this — `apcupsd@lab1` will auto-discover
+the only UPS, no matter which hiddev it lands on. Existing deployments keep
+working; the fix is opt-in via running `watchmen-pin-ups`.
+
+### What this does NOT do
+
+- **Doesn't create udev symlinks** — a "proper" fix would be host-side udev
+  rules that create `/dev/ups-labN-hid` symlinks by serial, bind-mounted into
+  the container. That's a bigger refactor of the LXC passthrough model.
+  This helper is the pragmatic fix — accepts hiddev instability, re-pins on
+  demand.
+- **Doesn't prevent the initial ambiguity** — if you unplug two UPSs and
+  plug them back in the wrong order, the helper re-pins correctly, but
+  there's no way to know the "right" order without running it.
+
 ## v0.3.0-lxc — 2026-04-30 — LXC deployment variant
 
 Added unprivileged Proxmox LXC deployment as a parallel target to the
