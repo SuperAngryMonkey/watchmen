@@ -1,5 +1,43 @@
 # Changelog
 
+## v0.2.5 — 2026-07-21 — Stable UPS-to-lab pinning by serial
+
+Multi-UPS deployments were vulnerable to a subtle bug: `/dev/usb/hiddev0`
+and `/dev/usb/hiddev1` are assigned in USB enumeration order, which is NOT
+stable across replugs, reboots, or power cycles. A config that pinned lab1
+to `/dev/usb/hiddev0` would silently start reading a different UPS after
+any USB re-enumeration event, scrambling the lab-to-serial mapping.
+
+Caught in the field: a two-UPS deployment where lab1 and lab2 swapped
+physical UPSs after a restart. Values kept flowing so nothing crashed, but
+the UPS identity behind each lab label changed — dashboards showed correct
+data against the wrong lab number.
+
+### What's new
+
+- `scripts/pin-ups.sh` installed as `watchmen-pin-ups` — helper that reads
+  the live (serial → hiddev) mapping via apcaccess and writes a persistent
+  map at `/var/lib/watchmen/ups-pinning.map`. On subsequent runs, it detects
+  when a serial has landed on a different hiddev than it "should" and updates
+  DEVICE lines in `/etc/apcupsd/apcupsd-labN.conf` to re-pin correctly.
+
+### Usage
+
+Run once after a working multi-UPS deployment, then re-run whenever the
+mapping seems off:
+
+```bash
+sudo watchmen-pin-ups              # detect and pin
+sudo watchmen-pin-ups --show       # show saved mapping
+sudo watchmen-pin-ups --reset      # forget mapping (next run redetects)
+```
+
+### Backward compatibility
+
+Single-UPS deployments don't need this — `apcupsd@lab1` will auto-discover
+the only UPS, no matter which hiddev it lands on. Existing deployments keep
+working; the fix is opt-in via running `watchmen-pin-ups`.
+
 ## v0.2.4 — 2026-05-17 — Surface NOBATT / REPLACEBATT / OVERLOAD
 
 The dashboard was silently dropping critical status modifiers. A UPS
