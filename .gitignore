@@ -38,3 +38,9 @@ build/
 test-output/
 characterizations/
 *.log
+
+# Internal ops docs — never commit to public repo
+# Contains real IPs, serials, hostnames, tailnet detail.
+HANDOFF.md
+CLAUDE.md
+STATE.md

@@ -261,7 +261,7 @@ Defaults are `monkey@<pi-lan-ip>`. The script:
 For Tailscale-attached Pis, just use the Tailscale IP:
 
 ```bash
-PI_HOST=100.96.124.7 ./deploy.sh
+PI_HOST=<pi-tailscale-ip> ./deploy.sh
 ```
 
 ---
@@ -495,7 +495,7 @@ ups/_bridge/available    "online" / "offline" (the bridge process itself)
 {
   "status": "ONLINE",
   "model": "Back-UPS XS 1500G",
-  "serial": "4B1424P23533",
+  "serial": "4BEXAMPLE00001",
   "firmware": "866.L8 .D USB FW:L8",
   "battery_date": "2014-06-11",
   "line_v": 122.0,
@@ -518,7 +518,7 @@ ups/_bridge/available    "online" / "offline" (the bridge process itself)
   "selftest_result": "NO",
   "status_flag": "0x05000008",
   "apcupsd_version": "3.14.14 (31 May 2016) debian",
-  "hostname": "APCpi",
+  "hostname": "watchmen-01",
   "ts": 1714076700
 }
 ```
@@ -835,7 +835,7 @@ sidesteps the whole class of issue.
 | 1 | ✅ done | Configurable client/site labels (v0.2.2, v0.2.3) |
 | 1 | ✅ done | Surface NOBATT / REPLACEBATT / OVERLOAD as loud badges (v0.2.4) |
 | 1 | ✅ done | Stable UPS-to-lab pinning by serial (`watchmen-pin-ups`, v0.2.5 / v0.3.1-lxc) |
-| 3 | ✅ done | Bridge to fleet Mosquitto over Tailscale (hermes broker; APC-DEV deployment) |
+| 3 | ✅ done | Bridge to fleet Mosquitto over Tailscale |
 | 2 | planned | RS-232 / GPIO UART support for older Smart-UPS units (no USB) |
 | 4 | planned | RAK4631 + LoRaWAN node variant for remote sites without IP networking |
 | 5 | planned | SQLite logger for 24h sparkline backfill on dashboard load |
