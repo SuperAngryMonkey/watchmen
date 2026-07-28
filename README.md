@@ -2,10 +2,15 @@
 
 > *"Quis custodiet ipsos custodes?"*
 
-Multi-UPS monitoring stack for Raspberry Pi. Reads APC UPSs over USB-HID,
-publishes telemetry to MQTT, renders a live ops-grade dashboard in the
-browser. Designed as both a lab characterization bench and the foundation
-for customer-site UPS monitoring deployments.
+Multi-UPS monitoring stack for APC UPSs, deployable as a Raspberry Pi, an
+unprivileged Proxmox LXC container, or a Windows 10/11 agent. Reads APC UPSs
+over USB-HID, publishes telemetry to MQTT, renders a live ops-grade dashboard
+in the browser. Designed as both a lab characterization bench and the
+foundation for customer-site UPS monitoring deployments.
+
+Three deployment targets on three branches, one MQTT contract, one dashboard.
+An agent on any of the three targets publishes indistinguishable data — the
+dashboard doesn't know or care which OS is upstream.
 
 ---
 
@@ -13,6 +18,8 @@ for customer-site UPS monitoring deployments.
 
 - [What it does](#what-it-does)
 - [Architecture](#architecture)
+- [Deployment targets](#deployment-targets)
+- [Documentation](#documentation)
 - [Hardware](#hardware)
 - [Software stack](#software-stack)
 - [Quick start](#quick-start)
@@ -78,6 +85,52 @@ faster without paying a fork-exec cost.
 
 ---
 
+## Deployment targets
+
+Three parallel branches, each with its own installer, docs, and version stream.
+Same MQTT contract on all three — dashboard renders them identically.
+
+| Branch | Target | Installer | Latest tag |
+|---|---|---|---|
+| [`main`](https://github.com/SuperAngryMonkey/watchmen/tree/main) | Raspberry Pi (any model, Pi OS Lite Bookworm+) | `install.sh` | **v0.2.5** |
+| [`lxc-deployment`](https://github.com/SuperAngryMonkey/watchmen/tree/lxc-deployment) | Unprivileged Proxmox LXC | `install-lxc.sh` (plus `HOST-SIDE-SETUP.md` for USB passthrough) | **v0.3.1-lxc** |
+| [`windows-deployment`](https://github.com/SuperAngryMonkey/watchmen/tree/windows-deployment) | Windows 10 / 11 | `windows/configure.ps1` (see `windows/INSTALL-WINDOWS.md`) | **v0.4.0-windows** |
+
+**Pi is the reference deployment.** LXC and Windows are peers — they share
+the bridge code, the dashboard code, the MQTT schema, and all shared bug fixes
+via cherry-pick from main.
+
+### When to pick which
+
+- **Pi** — dedicated appliance box, cheapest hardware ($30 Pi Zero 2W works
+  for a single UPS), long-term SKU story for productization
+- **LXC** — you already run Proxmox in the lab or at a customer site; USB
+  passthrough is straightforward; no extra hardware to rack
+- **Windows** — you're monitoring a workstation UPS on an existing Windows
+  box, and you don't want to introduce Linux hardware just for monitoring
+
+Multi-UPS deployments (2+ UPSs on one box) work best on Pi or LXC — apcupsd
+for Windows was designed for the single-workstation case and doesn't handle
+multiple USB-attached UPSs well.
+
+---
+
+## Documentation
+
+Beyond this README:
+
+- **[HANDOFF.md](HANDOFF.md)** — narrative overview for anyone (including
+  future-you) picking up watchmen cold. Deployed systems, open threads by
+  priority, contract this codebase enforces
+- **[CLAUDE.md](CLAUDE.md)** — operating notes for AI-assisted sessions:
+  design invariants, communication conventions, things not to do
+- **[STATE.md](STATE.md)** — factual snapshot of live deployments (IPs,
+  container IDs, UPS models and serials, dashboard URLs)
+- **[CHANGELOG.md](CHANGELOG.md)** — version history with the field
+  condition that motivated each fix
+
+---
+
 ## Hardware
 
 ### Required
@@ -118,6 +171,11 @@ no npm, no Docker required.
 
 ## Quick start
 
+The quick start below is for the **Raspberry Pi** target (`main` branch).
+For LXC, see `HOST-SIDE-SETUP.md` on the [`lxc-deployment`](https://github.com/SuperAngryMonkey/watchmen/tree/lxc-deployment)
+branch first, then run `install-lxc.sh` inside the container. For Windows,
+see `windows/INSTALL-WINDOWS.md` on the [`windows-deployment`](https://github.com/SuperAngryMonkey/watchmen/tree/windows-deployment) branch.
+
 On a fresh Raspberry Pi OS Lite install:
 
 ```bash
@@ -137,8 +195,8 @@ The installer will:
 5. Drop systemd units into `/etc/systemd/system/`
 6. Drop the bridge into `/usr/local/bin/`
 7. Drop the dashboard into `/var/lib/watchmen-web/`
-8. Drop helper scripts (`find-apc-serials`, `apc-characterize`) into
-   `/usr/local/bin/`
+8. Drop helper scripts (`find-apc-serials`, `apc-characterize`,
+   `watchmen-set-client`, `watchmen-pin-ups`) into `/usr/local/bin/`
 9. Configure mosquitto's WebSocket listener
 10. Enable mosquitto
 
@@ -170,6 +228,16 @@ curl -I http://localhost:8080/
 ```
 
 Open the dashboard: **http://&lt;pi-ip&gt;:8080/**
+
+For **multi-UPS deployments** (2+ UPSs on one box), also pin each UPS to its
+lab label by serial number so USB enumeration order doesn't scramble things
+across restarts:
+
+```bash
+sudo watchmen-pin-ups     # saves the mapping to /var/lib/watchmen/ups-pinning.map
+```
+
+See `sudo watchmen-pin-ups --help` for details.
 
 ---
 
@@ -323,8 +391,44 @@ backend beyond the static files.
   development without pulling power cords:
   - `sim lab1 onbatt` — force ON BATTERY state
   - `sim lab1 lowbatt` — force LOW BATTERY (flashing red border)
+  - `sim lab1 nobatt` — force NO BATTERY (red badge, since v0.2.4)
+  - `sim lab1 replacebatt` — force REPLACE BATTERY (red badge, since v0.2.4)
+  - `sim lab1 overload` — force OVERLOAD (red badge, since v0.2.4)
   - `sim lab1 online` — restore
   - `clear` — clear the event log
+
+### Status badge priority
+
+The dashboard surfaces the loudest failure. Priority order in the status
+badge (highest wins):
+
+1. **COMM LOST** — bridge lost contact with the UPS (red)
+2. **LOW BATTERY** — battery below 10% (red)
+3. **NO BATTERY** — UPS reports no battery present *(since v0.2.4)*
+4. **REPLACE BATTERY** — UPS reports battery needs replacement *(since v0.2.4)*
+5. **OVERLOAD** — load exceeds capacity, will trip on battery *(since v0.2.4)*
+6. **ON BATTERY** — running from battery (orange)
+7. **ONLINE** — normal (green)
+
+Note (3), (4), and (5): a UPS reporting `ONLINE NOBATT` in its status string
+is broadcasting its own uselessness — line power is present, but the UPS
+won't back anything up when mains fails. Watchmen surfaces that as a red
+`NO BATTERY` badge, not a green `ONLINE`. Same for `REPLACEBATT` and
+`OVERLOAD` — hidden dangers get red treatment.
+
+### Config gear icon
+
+The dashboard has a persistent config editor (gear icon in header, since
+v0.2.3). Click it to change client/site labels, broker host, WebSocket port,
+topic prefix, or stale threshold at view time. Values persist per-browser via
+`localStorage`.
+
+Config resolution order (highest priority first):
+
+1. localStorage (gear-icon saved values)
+2. Query string
+3. HTML install-time values (`__CLIENT_NAME__` sed-replaced by installer)
+4. Hardcoded defaults
 
 ### Query string overrides
 
@@ -726,13 +830,22 @@ sidesteps the whole class of issue.
 | 1 | ✅ done | MQTT bridge with edge-triggered alerts |
 | 1 | ✅ done | Live dashboard with sparklines |
 | 1 | ✅ done | Lab event simulator for testing |
+| 1 | ✅ done | LXC deployment variant (v0.3.0-lxc) |
+| 1 | ✅ done | Windows 10/11 deployment variant (v0.4.0-windows) |
+| 1 | ✅ done | Configurable client/site labels (v0.2.2, v0.2.3) |
+| 1 | ✅ done | Surface NOBATT / REPLACEBATT / OVERLOAD as loud badges (v0.2.4) |
+| 1 | ✅ done | Stable UPS-to-lab pinning by serial (`watchmen-pin-ups`, v0.2.5 / v0.3.1-lxc) |
+| 3 | ✅ done | Bridge to fleet Mosquitto over Tailscale (hermes broker; APC-DEV deployment) |
 | 2 | planned | RS-232 / GPIO UART support for older Smart-UPS units (no USB) |
-| 3 | planned | Bridge to ChirpStack Mosquitto over Tailscale (single broker for whole fleet) |
 | 4 | planned | RAK4631 + LoRaWAN node variant for remote sites without IP networking |
 | 5 | planned | SQLite logger for 24h sparkline backfill on dashboard load |
+| 6 | planned | watchmen-hub — dedicated dashboard-only container subscribing to fleet broker |
+| 6 | planned | Pi Zero 2W single-UPS edge node SKU (BOM ~$30) |
 | ops | planned | Move bridge service off `nobody` user to dedicated `watchmen` system user |
 | ops | planned | Per-site config split (`*.local.conf` files, gitignored) |
 | ops | planned | TLS + auth on Mosquitto by default |
+| ops | planned | Auth layer for dashboard (reverse proxy or Tailscale Serve) |
+| ops | planned | Fix `mains_v` mislabel in bridge normalizer (picks up `MBATTCHG`) |
 
 ---
 
