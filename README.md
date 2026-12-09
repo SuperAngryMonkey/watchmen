@@ -126,7 +126,7 @@ Beyond this README:
   design invariants, communication conventions, things not to do
 - **[STATE.md](STATE.md)** — factual snapshot of live deployments (IPs,
   container IDs, UPS models and serials, dashboard URLs)
-- **[CHANGELOG.md](CHANGELOG.md)** — version history with the field
+- **[docs/CHANGELOG.md](docs/CHANGELOG.md)** — version history with the field
   condition that motivated each fix
 
 ---
@@ -858,7 +858,7 @@ you're using it elsewhere and have improvements:
 2. Branch from `main`
 3. Make the change with a clear commit message explaining *why* not just
    *what*
-4. Update `CHANGELOG.md` with what you changed
+4. Update `docs/CHANGELOG.md` with what you changed
 5. Open a PR
 
 Particularly welcome:
